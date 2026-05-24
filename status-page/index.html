@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>inbox-pilot · status</title>
+  <style>
+    /* ── Reset & base ─────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f9f9f8;
+      --surface:   #ffffff;
+      --border:    rgba(0,0,0,0.08);
+      --text:      #1a1a19;
+      --muted:     #6b6b68;
+      --hint:      #9a9a97;
+      --green:     #0f6e56;
+      --green-bg:  #e1f5ee;
+      --amber:     #854f0b;
+      --amber-bg:  #faeeda;
+      --red:       #a32d2d;
+      --red-bg:    #fcebeb;
+      --blue:      #185fa5;
+      --blue-bg:   #e6f1fb;
+      --purple:    #534ab7;
+      --purple-bg: #eeedfe;
+      --radius:    10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #1a1a19;
+        --surface:   #242423;
+        --border:    rgba(255,255,255,0.08);
+        --text:      #f0f0ee;
+        --muted:     #9a9a97;
+        --hint:      #6b6b68;
+        --green:     #9fe1cb;
+        --green-bg:  #085041;
+        --amber:     #fac775;
+        --amber-bg:  #633806;
+        --red:       #f09595;
+        --red-bg:    #791f1f;
+        --blue:      #85b7eb;
+        --blue-bg:   #0c447c;
+        --purple:    #afa9ec;
+        --purple-bg: #3c3489;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .wrap { max-width: 780px; margin: 0 auto; }
+
+    /* ── Header ──────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+    .header p { font-size: 14px; color: var(--muted); margin-top: 3px; }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--hint);
+    }
+    .dot.live   { background: var(--green); animation: pulse 2s infinite; }
+    .dot.error  { background: var(--red); }
+    .dot.warn   { background: var(--amber); }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.4; }
+    }
+
+    /* ── Config banner ───────────────────────── */
+    .config-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      font-size: 14px;
+      color: var(--amber);
+      line-height: 1.6;
+      display: none;
+    }
+    .config-banner code {
+      background: rgba(0,0,0,0.08);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 13px;
+    }
+
+    /* ── Stat cards ──────────────────────────── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .stat .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat .value { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; }
+    .stat.order   .value { color: var(--blue); }
+    .stat.support .value { color: var(--red); }
+    .stat.invoice .value { color: var(--amber); }
+    .stat.other   .value { color: var(--purple); }
+    .stat.total   .value { color: var(--text); }
+
+    /* ── Email list ──────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .email-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background .1s;
+    }
+    .email-row:last-child { border-bottom: none; }
+    .email-row:hover { background: var(--bg); }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+      min-width: 58px;
+      text-align: center;
+      flex-shrink: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .cat-order   { background: var(--blue-bg);   color: var(--blue); }
+    .cat-support { background: var(--red-bg);    color: var(--red); }
+    .cat-invoice { background: var(--amber-bg);  color: var(--amber); }
+    .cat-other   { background: var(--purple-bg); color: var(--purple); }
+
+    .email-body { flex: 1; min-width: 0; }
+    .email-subject {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .email-from {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .email-time {
+      font-size: 12px;
+      color: var(--hint);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--hint);
+      font-size: 14px;
+    }
+
+    /* ── Skeleton loader ─────────────────────── */
+    .skeleton {
+      background: var(--border);
+      border-radius: 4px;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0%,100% { opacity: 0.5; }
+      50%      { opacity: 1; }
+    }
+
+    /* ── Footer ──────────────────────────────── */
+    footer {
+      font-size: 12px;
+      color: var(--hint);
+      text-align: center;
+      margin-top: 2rem;
+    }
+    footer a { color: var(--blue); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── Setup panel ─────────────────────────── */
+    #setup {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    #setup h2 { font-size: 15px; font-weight: 600; margin-bottom: .75rem; }
+    #setup p  { font-size: 13px; color: var(--muted); margin-bottom: .75rem; line-height: 1.6; }
+    #setup input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: monospace;
+      margin-bottom: 10px;
+    }
+    #setup input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+    #setup button {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: 6px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #setup button:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1>inbox-pilot</h1>
+      <p>Email automation · read-only status</p>
+    </div>
+    <div class="status-pill" id="status-pill">
+      <div class="dot" id="status-dot"></div>
+      <span id="status-text">connecting…</span>
+    </div>
+  </div>
+
+  <!-- Config banner (shown when webhook URL is missing or broken) -->
+  <div class="config-banner" id="config-banner">
+    <strong>Setup required</strong> — Paste your n8n webhook URL below so this page can show live data.
+    <br>Find it at: n8n → <em>Status Page Webhook</em> node → copy the <code>GET</code> URL.
+  </div>
+
+  <!-- Setup panel (shown first time) -->
+  <div id="setup">
+    <h2>Connect to your n8n instance</h2>
+    <p>Paste the webhook URL from the <strong>Status Page Webhook</strong> node in your n8n workflow. It looks like:<br>
+    <code>https://your-domain.com/webhook/inbox-pilot-status</code></p>
+    <input
+      type="url"
+      id="webhook-input"
+      placeholder="https://your-domain.com/webhook/inbox-pilot-status"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button onclick="saveWebhook()">Save &amp; connect</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <div class="stat total">
+      <div class="label">Emails today</div>
+      <div class="value" id="stat-total"><div class="skeleton" style="width:40px;height:30px;border-radius:4px"></div></div>
+    </div>
+    <div class="stat order">
+      <div class="label">Orders</div>
+      <div class="value" id="stat-order"><div class="skeleton" style="width:32px;height:30px;border-radius:4px"></div></div>
+    </div>
+    <div class="stat support">
+      <div class="label">Support</div>
+      <div class="value" id="stat-support"><div class="skeleton" style="width:32px;height:30px;border-radius:4px"></div></div>
+    </div>
+    <div class="stat invoice">
+      <div class="label">Invoices</div>
+      <div class="value" id="stat-invoice"><div class="skeleton" style="width:32px;height:30px;border-radius:4px"></div></div>
+    </div>
+    <div class="stat other">
+      <div class="label">Other</div>
+      <div class="value" id="stat-other"><div class="skeleton" style="width:32px;height:30px;border-radius:4px"></div></div>
+    </div>
+  </div>
+
+  <!-- Email list -->
+  <div class="card">
+    <div class="card-header">
+      <span>Recent emails</span>
+      <span id="last-run" style="font-weight:400;color:var(--hint)"></span>
+    </div>
+    <div id="email-list">
+      <!-- Skeleton rows -->
+      <div class="email-row">
+        <div class="skeleton" style="width:58px;height:24px;border-radius:20px"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="width:60%;height:14px;border-radius:3px;margin-bottom:5px"></div>
+          <div class="skeleton" style="width:35%;height:12px;border-radius:3px"></div>
+        </div>
+        <div class="skeleton" style="width:48px;height:12px;border-radius:3px"></div>
+      </div>
+      <div class="email-row">
+        <div class="skeleton" style="width:58px;height:24px;border-radius:20px"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="width:50%;height:14px;border-radius:3px;margin-bottom:5px"></div>
+          <div class="skeleton" style="width:40%;height:12px;border-radius:3px"></div>
+        </div>
+        <div class="skeleton" style="width:48px;height:12px;border-radius:3px"></div>
+      </div>
+      <div class="email-row">
+        <div class="skeleton" style="width:58px;height:24px;border-radius:20px"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="width:70%;height:14px;border-radius:3px;margin-bottom:5px"></div>
+          <div class="skeleton" style="width:30%;height:12px;border-radius:3px"></div>
+        </div>
+        <div class="skeleton" style="width:48px;height:12px;border-radius:3px"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Refreshes every 30 s &nbsp;·&nbsp;
+    <a href="https://github.com/YOUR_USERNAME/inbox-pilot" target="_blank" rel="noopener">inbox-pilot on GitHub</a>
+    &nbsp;·&nbsp; Read-only — no login required
+  </footer>
+
+</div>
+
+<script>
+  // ── Configuration ──────────────────────────────────────────────
+  // The webhook URL is stored in localStorage so the user only
+  // needs to enter it once, even across browser sessions.
+  const STORAGE_KEY  = 'inbox_pilot_webhook';
+  const POLL_INTERVAL = 30000; // 30 seconds
+
+  let webhookUrl  = localStorage.getItem(STORAGE_KEY) || '';
+  let pollTimer   = null;
+  let consecutive_errors = 0;
+
+  // ── Init ───────────────────────────────────────────────────────
+  if (webhookUrl) {
+    document.getElementById('webhook-input').value = webhookUrl;
+    document.getElementById('setup').style.display = 'none';
+    startPolling();
+  } else {
+    document.getElementById('config-banner').style.display = 'block';
+    setStatus('warn', 'not configured');
+  }
+
+  // ── Webhook save ───────────────────────────────────────────────
+  function saveWebhook() {
+    const val = document.getElementById('webhook-input').value.trim();
+    if (!val || !val.startsWith('http')) {
+      alert('Please enter a valid URL starting with http:// or https://');
+      return;
+    }
+    webhookUrl = val;
+    localStorage.setItem(STORAGE_KEY, val);
+    document.getElementById('setup').style.display      = 'none';
+    document.getElementById('config-banner').style.display = 'none';
+    startPolling();
+  }
+
+  // ── Polling ────────────────────────────────────────────────────
+  function startPolling() {
+    fetchData();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(fetchData, POLL_INTERVAL);
+  }
+
+  async function fetchData() {
+    if (!webhookUrl) return;
+    try {
+      const res  = await fetch(webhookUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      renderData(data);
+      consecutive_errors = 0;
+      setStatus('live', 'live · refreshes every 30 s');
+    } catch (err) {
+      consecutive_errors++;
+      if (consecutive_errors >= 3) {
+        setStatus('error', 'cannot reach n8n');
+        document.getElementById('config-banner').style.display = 'block';
+      } else {
+        setStatus('warn', 'retrying…');
+      }
+    }
+  }
+
+  // ── Render ─────────────────────────────────────────────────────
+  function renderData(data) {
+    // Stats
+    setText('stat-total',   data.totalToday   ?? 0);
+    setText('stat-order',   data.counts?.order   ?? 0);
+    setText('stat-support', data.counts?.support ?? 0);
+    setText('stat-invoice', data.counts?.invoice ?? 0);
+    setText('stat-other',   data.counts?.other   ?? 0);
+
+    // Last run
+    if (data.lastRunAt) {
+      const ago = timeAgo(new Date(data.lastRunAt));
+      setText('last-run', 'last run ' + ago);
+    }
+
+    // Email list
+    const list = document.getElementById('email-list');
+    const rows = data.recent || [];
+    if (rows.length === 0) {
+      list.innerHTML = '<div class="empty-state">No emails processed yet today.</div>';
+      return;
+    }
+    list.innerHTML = rows.map(row => `
+      <div class="email-row">
+        <span class="cat-badge cat-${sanitize(row.category)}">${sanitize(row.category)}</span>
+        <div class="email-body">
+          <div class="email-subject">${sanitize(row.subject || '(no subject)')}</div>
+          <div class="email-from">${sanitize(row.from || '')}</div>
+        </div>
+        <span class="email-time">${timeAgo(new Date(row.processedAt))}</span>
+      </div>
+    `).join('');
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function setStatus(state, text) {
+    document.getElementById('status-dot').className  = 'dot ' + state;
+    document.getElementById('status-text').textContent = text;
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function sanitize(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#039;');
+  }
+
+  function timeAgo(date) {
+    if (isNaN(date)) return '';
+    const secs = Math.max(0, Math.floor((Date.now() - date) / 1000));
+    if (secs < 60)   return secs + ' s ago';
+    if (secs < 3600) return Math.floor(secs / 60) + ' min ago';
+    if (secs < 86400)return Math.floor(secs / 3600) + ' h ago';
+    return Math.floor(secs / 86400) + ' d ago';
+  }
+
+  // ── Allow Enter key in webhook input ──────────────────────────
+  document.getElementById('webhook-input')
+    .addEventListener('keydown', e => { if (e.key === 'Enter') saveWebhook(); });
+</script>
+</body>
+</html>

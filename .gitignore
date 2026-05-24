@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────
+#  inbox-pilot · .gitignore
+# ─────────────────────────────────────────────
+
+# Environment — NEVER commit real credentials
+.env
+.env.local
+.env.*.local
+
+# Docker volume data (created at runtime)
+postgres_data/
+n8n_data/
+caddy_data/
+caddy_config/
+redis_data/
+ollama_models/
+
+# Caddy logs (created at runtime)
+data/logs/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node (if any tooling is added later)
+node_modules/
+npm-debug.log*
+
+# Python (if any tooling is added later)
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Misc
+*.log
+*.bak
+*.tmp

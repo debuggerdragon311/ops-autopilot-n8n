@@ -1,0 +1,64 @@
+name: Feature request
+description: Suggest a new feature or workflow improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Great ideas make inbox-pilot better for everyone. Please describe the problem you're trying to solve — not just the solution — so we can find the best approach together.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation or limitation you're running into. "I want to..." is less useful than "When I receive an invoice email, I currently have to..."
+      placeholder: "e.g. I receive order emails from 3 different stores. The current classifier doesn't distinguish between them, so I can't route them to different Slack channels."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe what you'd like to happen. A rough sketch is fine — no need for full technical detail.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Any other approaches you've thought about or tried?
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area does this affect?
+      options:
+        - Email ingestion / IMAP
+        - Classification logic
+        - Google Sheets output
+        - Notifications (Telegram / Slack / etc.)
+        - Status page / dashboard
+        - Docker Compose / deployment
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Would you like to contribute this?
+      options:
+        - label: Yes, I'd like to open a PR for this
+        - label: I can help test it but not implement it
+        - label: I'm just suggesting it
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have checked existing issues and this hasn't been requested before
+          required: true

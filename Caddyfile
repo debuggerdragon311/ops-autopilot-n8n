@@ -1,0 +1,40 @@
+# inbox-pilot · Caddyfile
+# Caddy auto-obtains and renews TLS certs from Let's Encrypt.
+# Set DOMAIN in your .env — e.g. inbox-pilot.yourdomain.com
+
+{$DOMAIN} {
+
+    # n8n UI + API + webhooks
+    reverse_proxy n8n:5678 {
+        # Required for n8n's SSE (live log streaming in editor)
+        flush_interval -1
+
+        # Pass real IP to n8n
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Security headers
+    header {
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+        # Stop MIME sniffing
+        X-Content-Type-Options "nosniff"
+        # Force HTTPS
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Remove server fingerprint
+        -Server
+    }
+
+    # Compress responses
+    encode gzip
+
+    log {
+        output file /data/logs/access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+        format json
+    }
+}

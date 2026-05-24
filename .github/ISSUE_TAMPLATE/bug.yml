@@ -1,0 +1,96 @@
+name: Bug report
+description: Something is broken or not working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. The more detail you include, the faster we can fix it.
+        **Do not include real email addresses, API keys, passwords, or Sheet IDs.**
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which component is broken?
+      options:
+        - Gmail IMAP (Read Unread Emails node)
+        - Deduplication
+        - Keyword classifier
+        - Ollama classifier
+        - Google Sheets logging
+        - Telegram alert
+        - Status page webhook
+        - Docker Compose / startup
+        - Caddy / HTTPS
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug. What did you expect vs what actually happened?
+      placeholder: "e.g. The Telegram alert fires for every email even after marking as read — expected it to deduplicate."
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message
+      description: Paste the error from the n8n execution log (click the red node → Error tab). Remove any personal info.
+      render: shell
+
+  - type: input
+    id: n8n-version
+    attributes:
+      label: n8n version
+      description: Run `docker exec inbox-pilot-n8n n8n --version`
+      placeholder: "1.x.x"
+    validations:
+      required: true
+
+  - type: input
+    id: compose-version
+    attributes:
+      label: Docker Compose version
+      description: Run `docker compose version`
+      placeholder: "v2.x.x"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Server OS
+      placeholder: "e.g. Ubuntu 22.04, Fedora 40, macOS 14"
+    validations:
+      required: true
+
+  - type: textarea
+    id: compose-snippet
+    attributes:
+      label: Relevant docker-compose.yml section (redact passwords)
+      render: yaml
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the stack with docker compose up -d
+        2. Import the workflow
+        3. Activate the workflow
+        4. Send an email to the inbox
+        5. See the error
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have removed all personal info (email addresses, API keys, passwords) from this report
+          required: true
+        - label: I have checked existing issues and this is not a duplicate
+          required: true
